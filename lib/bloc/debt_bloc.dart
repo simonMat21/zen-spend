@@ -70,8 +70,14 @@ class DebtLoaded extends DebtState {
   });
 
   @override
-  List<Object?> get props =>
-      [debts, aggregated, totalLent, totalGotBack, totalBorrowed, totalGaveBack];
+  List<Object?> get props => [
+    debts,
+    aggregated,
+    totalLent,
+    totalGotBack,
+    totalBorrowed,
+    totalGaveBack,
+  ];
 }
 
 // ── BLoC ────────────────────────────────────────────────────────────────────

@@ -375,8 +375,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             Text(
               'Manage Tags',
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 12),
             Row(
@@ -413,10 +414,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: tags.map((tag) {
                 final tagColor = TagColors.colorFor(tag);
                 return Chip(
-                  avatar: CircleAvatar(
-                    backgroundColor: tagColor,
-                    radius: 10,
-                  ),
+                  avatar: CircleAvatar(backgroundColor: tagColor, radius: 10),
                   label: Text(tag),
                   deleteIcon: const Icon(Icons.close, size: 18),
                   onDeleted: () {
@@ -442,8 +440,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             Text(
               'Manage People',
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
@@ -482,30 +481,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
             if (people.isEmpty)
               Text('No people added yet', style: theme.textTheme.bodySmall)
             else
-              ...people.map((person) => Card(
-                    margin: const EdgeInsets.symmetric(vertical: 3),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                    child: ListTile(
-                      dense: true,
-                      leading: CircleAvatar(
-                        radius: 16,
-                        child: Text(
-                          person[0].toUpperCase(),
-                          style: const TextStyle(fontSize: 14),
-                        ),
-                      ),
-                      title: Text(person),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 20),
-                        onPressed: () {
-                          context
-                              .read<SettingsBloc>()
-                              .add(DeletePerson(person));
-                        },
+              ...people.map(
+                (person) => Card(
+                  margin: const EdgeInsets.symmetric(vertical: 3),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: ListTile(
+                    dense: true,
+                    leading: CircleAvatar(
+                      radius: 16,
+                      child: Text(
+                        person[0].toUpperCase(),
+                        style: const TextStyle(fontSize: 14),
                       ),
                     ),
-                  )),
+                    title: Text(person),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete_outline, size: 20),
+                      onPressed: () {
+                        context.read<SettingsBloc>().add(DeletePerson(person));
+                      },
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

@@ -36,7 +36,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return;
     }
     final settingsState = context.read<SettingsBloc>().state;
-    final tags = settingsState is SettingsLoaded ? settingsState.tags : <String>[];
+    final tags = settingsState is SettingsLoaded
+        ? settingsState.tags
+        : <String>[];
     final tag = _selectedTag ?? (tags.isNotEmpty ? tags.first : 'Misc');
     context.read<TransactionBloc>().add(
       AddTransaction(
@@ -73,10 +75,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final settingsState = context.watch<SettingsBloc>().state;
         final tags = settingsState is SettingsLoaded
             ? settingsState.tags
-            : <String>['Food', 'Transport', 'Rent', 'Salary', 'Shopping', 'Bills', 'Misc'];
+            : <String>[
+                'Food',
+                'Transport',
+                'Rent',
+                'Salary',
+                'Shopping',
+                'Bills',
+                'Misc',
+              ];
 
         // Ensure selected tag is valid
-        final effectiveTag = (_selectedTag != null && tags.contains(_selectedTag))
+        final effectiveTag =
+            (_selectedTag != null && tags.contains(_selectedTag))
             ? _selectedTag
             : (tags.isNotEmpty ? tags.first : null);
 
@@ -170,20 +181,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         initialValue: effectiveTag,
                         items: tags
                             .map(
-                              (t) => DropdownMenuItem(value: t, child: Row(
-                                children: [
-                                  Container(
-                                    width: 12,
-                                    height: 12,
-                                    margin: const EdgeInsets.only(right: 8),
-                                    decoration: BoxDecoration(
-                                      color: TagColors.colorFor(t),
-                                      borderRadius: BorderRadius.circular(3),
+                              (t) => DropdownMenuItem(
+                                value: t,
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 12,
+                                      height: 12,
+                                      margin: const EdgeInsets.only(right: 8),
+                                      decoration: BoxDecoration(
+                                        color: TagColors.colorFor(t),
+                                        borderRadius: BorderRadius.circular(3),
+                                      ),
                                     ),
-                                  ),
-                                  Text(t),
-                                ],
-                              )),
+                                    Text(t),
+                                  ],
+                                ),
+                              ),
                             )
                             .toList(),
                         onChanged: (v) => setState(() => _selectedTag = v),
@@ -368,7 +382,10 @@ class _TransactionTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
-                Text('${tx.tag}  •  $dateStr', style: theme.textTheme.bodySmall),
+                Text(
+                  '${tx.tag}  •  $dateStr',
+                  style: theme.textTheme.bodySmall,
+                ),
               ],
             ),
             if (tx.note.isNotEmpty)

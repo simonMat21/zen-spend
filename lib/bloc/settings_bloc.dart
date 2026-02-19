@@ -146,14 +146,20 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     emit(_emitState());
   }
 
-  Future<void> _onDeleteTag(DeleteTag event, Emitter<SettingsState> emit) async {
+  Future<void> _onDeleteTag(
+    DeleteTag event,
+    Emitter<SettingsState> emit,
+  ) async {
     final s = _settings;
     s.tags.remove(event.tag);
     await s.save();
     emit(_emitState());
   }
 
-  Future<void> _onAddPerson(AddPerson event, Emitter<SettingsState> emit) async {
+  Future<void> _onAddPerson(
+    AddPerson event,
+    Emitter<SettingsState> emit,
+  ) async {
     final s = _settings;
     final person = event.person.trim();
     if (person.isNotEmpty && !s.people.contains(person)) {
@@ -163,7 +169,10 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     emit(_emitState());
   }
 
-  Future<void> _onDeletePerson(DeletePerson event, Emitter<SettingsState> emit) async {
+  Future<void> _onDeletePerson(
+    DeletePerson event,
+    Emitter<SettingsState> emit,
+  ) async {
     final s = _settings;
     s.people.remove(event.person);
     await s.save();

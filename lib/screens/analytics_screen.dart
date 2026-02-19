@@ -245,8 +245,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       children: [
         Text(
           'Spending by Tag',
-          style: theme.textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w600),
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 12),
         Card(
@@ -301,11 +302,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           return Padding(
                             padding: const EdgeInsets.only(top: 6),
                             child: Text(
-                              tag.length > 6
-                                  ? '${tag.substring(0, 5)}…'
-                                  : tag,
-                              style: theme.textTheme.bodySmall
-                                  ?.copyWith(fontSize: 10),
+                              tag.length > 6 ? '${tag.substring(0, 5)}…' : tag,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontSize: 10,
+                              ),
                             ),
                           );
                         },
@@ -485,7 +485,10 @@ class _AnalyticsTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
-                Text('${tx.tag}  •  $dateStr', style: theme.textTheme.bodySmall),
+                Text(
+                  '${tx.tag}  •  $dateStr',
+                  style: theme.textTheme.bodySmall,
+                ),
               ],
             ),
             if (tx.note.isNotEmpty)

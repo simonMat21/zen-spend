@@ -25,6 +25,17 @@ class SettingsModel extends HiveObject {
     this.lastAutomationCheck,
     List<String>? tags,
     List<String>? people,
-  })  : tags = tags ?? ['Food', 'Transport', 'Rent', 'Salary', 'Shopping', 'Bills', 'Debt', 'Misc'],
-        people = people ?? [];
+  }) : tags =
+           tags ??
+           [
+             'Food',
+             'Transport',
+             'Rent',
+             'Salary',
+             'Shopping',
+             'Bills',
+             'Debt',
+             'Misc',
+           ],
+       people = people ?? [];
 }

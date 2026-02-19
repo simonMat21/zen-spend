@@ -51,7 +51,12 @@ class _DebtScreenState extends State<DebtScreen> {
     }
 
     final note = _noteController.text.trim();
-    final labels = ['Lent to', 'Got Back from', 'Borrowed from', 'Gave Back to'];
+    final labels = [
+      'Lent to',
+      'Got Back from',
+      'Borrowed from',
+      'Gave Back to',
+    ];
     final debtLabel = labels[_debtType];
     final txNote = note.isNotEmpty
         ? '$debtLabel $name — $note'
@@ -86,7 +91,12 @@ class _DebtScreenState extends State<DebtScreen> {
     FocusScope.of(context).unfocus();
   }
 
-  Widget _buildTypeButton(int type, String label, Color color, ThemeData theme) {
+  Widget _buildTypeButton(
+    int type,
+    String label,
+    Color color,
+    ThemeData theme,
+  ) {
     final selected = _debtType == type;
     return Expanded(
       child: GestureDetector(
@@ -136,8 +146,9 @@ class _DebtScreenState extends State<DebtScreen> {
       children: [
         Text(
           'Debt Breakdown',
-          style: theme.textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w600),
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 12),
         Card(
@@ -194,8 +205,9 @@ class _DebtScreenState extends State<DebtScreen> {
                               keys[idx].length > 8
                                   ? '${keys[idx].substring(0, 7)}…'
                                   : keys[idx],
-                              style: theme.textTheme.bodySmall
-                                  ?.copyWith(fontSize: 10),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontSize: 10,
+                              ),
                             ),
                           );
                         },
@@ -403,17 +415,37 @@ class _DebtScreenState extends State<DebtScreen> {
                       // Lent / Got Back / Borrowed / Gave Back toggle
                       Row(
                         children: [
-                          _buildTypeButton(0, 'Lent', const Color(0xFF4CAF50), theme),
+                          _buildTypeButton(
+                            0,
+                            'Lent',
+                            const Color(0xFF4CAF50),
+                            theme,
+                          ),
                           const SizedBox(width: 8),
-                          _buildTypeButton(1, 'Got Back', const Color(0xFF2196F3), theme),
+                          _buildTypeButton(
+                            1,
+                            'Got Back',
+                            const Color(0xFF2196F3),
+                            theme,
+                          ),
                         ],
                       ),
                       const SizedBox(height: 8),
                       Row(
                         children: [
-                          _buildTypeButton(2, 'Borrowed', const Color(0xFFF44336), theme),
+                          _buildTypeButton(
+                            2,
+                            'Borrowed',
+                            const Color(0xFFF44336),
+                            theme,
+                          ),
                           const SizedBox(width: 8),
-                          _buildTypeButton(3, 'Gave Back', const Color(0xFFFF9800), theme),
+                          _buildTypeButton(
+                            3,
+                            'Gave Back',
+                            const Color(0xFFFF9800),
+                            theme,
+                          ),
                         ],
                       ),
                       const SizedBox(height: 12),
