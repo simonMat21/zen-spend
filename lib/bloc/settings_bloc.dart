@@ -24,6 +24,34 @@ class AdjustBalance extends SettingsEvent {
   List<Object?> get props => [amount, isAdd];
 }
 
+class AddTag extends SettingsEvent {
+  final String tag;
+  const AddTag(this.tag);
+  @override
+  List<Object?> get props => [tag];
+}
+
+class DeleteTag extends SettingsEvent {
+  final String tag;
+  const DeleteTag(this.tag);
+  @override
+  List<Object?> get props => [tag];
+}
+
+class AddPerson extends SettingsEvent {
+  final String person;
+  const AddPerson(this.person);
+  @override
+  List<Object?> get props => [person];
+}
+
+class DeletePerson extends SettingsEvent {
+  final String person;
+  const DeletePerson(this.person);
+  @override
+  List<Object?> get props => [person];
+}
+
 // ── States ──────────────────────────────────────────────────────────────────
 
 abstract class SettingsState extends Equatable {
@@ -37,11 +65,18 @@ class SettingsInitial extends SettingsState {}
 class SettingsLoaded extends SettingsState {
   final bool isDarkMode;
   final double totalBalance;
+  final List<String> tags;
+  final List<String> people;
 
-  const SettingsLoaded({required this.isDarkMode, required this.totalBalance});
+  const SettingsLoaded({
+    required this.isDarkMode,
+    required this.totalBalance,
+    required this.tags,
+    required this.people,
+  });
 
   @override
-  List<Object?> get props => [isDarkMode, totalBalance];
+  List<Object?> get props => [isDarkMode, totalBalance, tags, people];
 }
 
 // ── BLoC ────────────────────────────────────────────────────────────────────
@@ -53,6 +88,10 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     on<LoadSettings>(_onLoad);
     on<ToggleTheme>(_onToggle);
     on<AdjustBalance>(_onAdjust);
+    on<AddTag>(_onAddTag);
+    on<DeleteTag>(_onDeleteTag);
+    on<AddPerson>(_onAddPerson);
+    on<DeletePerson>(_onDeletePerson);
   }
 
   SettingsModel get _settings {
@@ -62,20 +101,25 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     return settingsBox.get('main')!;
   }
 
-  Future<void> _onLoad(LoadSettings event, Emitter<SettingsState> emit) async {
+  SettingsLoaded _emitState() {
     final s = _settings;
-    emit(
-      SettingsLoaded(isDarkMode: s.isDarkMode, totalBalance: s.totalBalance),
+    return SettingsLoaded(
+      isDarkMode: s.isDarkMode,
+      totalBalance: s.totalBalance,
+      tags: List<String>.from(s.tags),
+      people: List<String>.from(s.people),
     );
+  }
+
+  Future<void> _onLoad(LoadSettings event, Emitter<SettingsState> emit) async {
+    emit(_emitState());
   }
 
   Future<void> _onToggle(ToggleTheme event, Emitter<SettingsState> emit) async {
     final s = _settings;
     s.isDarkMode = !s.isDarkMode;
     await s.save();
-    emit(
-      SettingsLoaded(isDarkMode: s.isDarkMode, totalBalance: s.totalBalance),
-    );
+    emit(_emitState());
   }
 
   Future<void> _onAdjust(
@@ -89,8 +133,40 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       s.totalBalance -= event.amount;
     }
     await s.save();
-    emit(
-      SettingsLoaded(isDarkMode: s.isDarkMode, totalBalance: s.totalBalance),
-    );
+    emit(_emitState());
+  }
+
+  Future<void> _onAddTag(AddTag event, Emitter<SettingsState> emit) async {
+    final s = _settings;
+    final tag = event.tag.trim();
+    if (tag.isNotEmpty && !s.tags.contains(tag)) {
+      s.tags.add(tag);
+      await s.save();
+    }
+    emit(_emitState());
+  }
+
+  Future<void> _onDeleteTag(DeleteTag event, Emitter<SettingsState> emit) async {
+    final s = _settings;
+    s.tags.remove(event.tag);
+    await s.save();
+    emit(_emitState());
+  }
+
+  Future<void> _onAddPerson(AddPerson event, Emitter<SettingsState> emit) async {
+    final s = _settings;
+    final person = event.person.trim();
+    if (person.isNotEmpty && !s.people.contains(person)) {
+      s.people.add(person);
+      await s.save();
+    }
+    emit(_emitState());
+  }
+
+  Future<void> _onDeletePerson(DeletePerson event, Emitter<SettingsState> emit) async {
+    final s = _settings;
+    s.people.remove(event.person);
+    await s.save();
+    emit(_emitState());
   }
 }

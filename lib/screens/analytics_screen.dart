@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../bloc/transaction_bloc.dart';
 import '../models/transaction_model.dart';
+import '../utils/tag_colors.dart';
 
 enum TimePeriod { oneMonth, oneYear, lifetime }
 
@@ -196,6 +197,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
             const SizedBox(height: 24),
 
+            // ── Spending By Tag (Bar Chart) ──
+            _buildTagBarChart(theme, filtered),
+
+            const SizedBox(height: 24),
+
             // ── Transaction List ──
             Text(
               'Transactions',
@@ -215,6 +221,163 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildTagBarChart(ThemeData theme, List<TransactionModel> filtered) {
+    // Aggregate spending (losses) per tag
+    final tagSpend = <String, double>{};
+    for (final tx in filtered) {
+      if (!tx.isGain) {
+        tagSpend[tx.tag] = (tagSpend[tx.tag] ?? 0) + tx.amount;
+      }
+    }
+
+    if (tagSpend.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final sortedTags = tagSpend.keys.toList()
+      ..sort((a, b) => tagSpend[b]!.compareTo(tagSpend[a]!));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Spending by Tag',
+          style: theme.textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          elevation: 2,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 24, 16, 12),
+            child: SizedBox(
+              height: 220,
+              child: BarChart(
+                BarChartData(
+                  alignment: BarChartAlignment.spaceAround,
+                  maxY: tagSpend.values.reduce((a, b) => a > b ? a : b) * 1.2,
+                  barTouchData: BarTouchData(
+                    touchTooltipData: BarTouchTooltipData(
+                      tooltipRoundedRadius: 8,
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                        final tag = sortedTags[group.x];
+                        return BarTooltipItem(
+                          '$tag\n₹${rod.toY.toStringAsFixed(0)}',
+                          TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  titlesData: FlTitlesData(
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 46,
+                        getTitlesWidget: (value, _) => Text(
+                          _formatCompact(value),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        getTitlesWidget: (value, _) {
+                          final idx = value.toInt();
+                          if (idx < 0 || idx >= sortedTags.length) {
+                            return const SizedBox.shrink();
+                          }
+                          final tag = sortedTags[idx];
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              tag.length > 6
+                                  ? '${tag.substring(0, 5)}…'
+                                  : tag,
+                              style: theme.textTheme.bodySmall
+                                  ?.copyWith(fontSize: 10),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    getDrawingHorizontalLine: (value) => FlLine(
+                      color: theme.dividerColor.withValues(alpha: 0.3),
+                      strokeWidth: 1,
+                    ),
+                  ),
+                  barGroups: List.generate(sortedTags.length, (i) {
+                    final tag = sortedTags[i];
+                    final color = TagColors.colorFor(tag);
+                    return BarChartGroupData(
+                      x: i,
+                      barRods: [
+                        BarChartRodData(
+                          toY: tagSpend[tag]!,
+                          color: color,
+                          width: sortedTags.length > 6 ? 14 : 22,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(6),
+                          ),
+                        ),
+                      ],
+                    );
+                  }),
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        // Legend
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 12,
+          runSpacing: 6,
+          children: sortedTags.map((tag) {
+            final color = TagColors.colorFor(tag);
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '$tag: ₹${tagSpend[tag]!.toStringAsFixed(0)}',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            );
+          }).toList(),
+        ),
+      ],
     );
   }
 
@@ -291,6 +454,7 @@ class _AnalyticsTile extends StatelessWidget {
     final color = tx.isGain ? const Color(0xFF4CAF50) : const Color(0xFFF44336);
     final sign = tx.isGain ? '+' : '-';
     final dateStr = DateFormat('dd MMM yyyy').format(tx.timestamp);
+    final tagColor = TagColors.colorFor(tx.tag);
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -310,7 +474,20 @@ class _AnalyticsTile extends StatelessWidget {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${tx.tag}  •  $dateStr', style: theme.textTheme.bodySmall),
+            Row(
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: BoxDecoration(
+                    color: tagColor,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+                Text('${tx.tag}  •  $dateStr', style: theme.textTheme.bodySmall),
+              ],
+            ),
             if (tx.note.isNotEmpty)
               Text(
                 tx.note,

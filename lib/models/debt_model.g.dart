@@ -19,13 +19,15 @@ class DebtModelAdapter extends TypeAdapter<DebtModel> {
       amount: fields[2] as double,
       isLent: fields[3] as bool,
       timestamp: fields[4] as DateTime,
+      note: fields[5] as String? ?? '',
+      isReturn: fields[6] as bool? ?? false,
     );
   }
 
   @override
   void write(BinaryWriter writer, DebtModel obj) {
     writer
-      ..writeByte(5)
+      ..writeByte(7)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -35,7 +37,11 @@ class DebtModelAdapter extends TypeAdapter<DebtModel> {
       ..writeByte(3)
       ..write(obj.isLent)
       ..writeByte(4)
-      ..write(obj.timestamp);
+      ..write(obj.timestamp)
+      ..writeByte(5)
+      ..write(obj.note)
+      ..writeByte(6)
+      ..write(obj.isReturn);
   }
 
   @override

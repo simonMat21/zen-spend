@@ -19,11 +19,27 @@ class DebtModel extends HiveObject {
   @HiveField(4)
   final DateTime timestamp;
 
+  @HiveField(5)
+  final String note;
+
+  @HiveField(6)
+  final bool isReturn;
+
   DebtModel({
     required this.id,
     required this.personName,
     required this.amount,
     required this.isLent,
     required this.timestamp,
+    this.note = '',
+    this.isReturn = false,
   });
+
+  /// Human-readable label for this debt type.
+  String get typeLabel {
+    if (isLent && !isReturn) return 'Lent';
+    if (isLent && isReturn) return 'Got Back';
+    if (!isLent && !isReturn) return 'Borrowed';
+    return 'Gave Back';
+  }
 }

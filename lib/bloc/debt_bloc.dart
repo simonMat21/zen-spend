@@ -19,15 +19,19 @@ class AddDebt extends DebtEvent {
   final String personName;
   final double amount;
   final bool isLent;
+  final bool isReturn;
+  final String note;
 
   const AddDebt({
     required this.personName,
     required this.amount,
     required this.isLent,
+    this.isReturn = false,
+    this.note = '',
   });
 
   @override
-  List<Object?> get props => [personName, amount, isLent];
+  List<Object?> get props => [personName, amount, isLent, isReturn, note];
 }
 
 class DeleteDebt extends DebtEvent {
@@ -52,17 +56,22 @@ class DebtLoaded extends DebtState {
   final Map<String, double>
   aggregated; // person -> net (positive = they owe you)
   final double totalLent;
+  final double totalGotBack;
   final double totalBorrowed;
+  final double totalGaveBack;
 
   const DebtLoaded({
     required this.debts,
     required this.aggregated,
     required this.totalLent,
+    required this.totalGotBack,
     required this.totalBorrowed,
+    required this.totalGaveBack,
   });
 
   @override
-  List<Object?> get props => [debts, aggregated, totalLent, totalBorrowed];
+  List<Object?> get props =>
+      [debts, aggregated, totalLent, totalGotBack, totalBorrowed, totalGaveBack];
 }
 
 // ── BLoC ────────────────────────────────────────────────────────────────────
@@ -79,7 +88,8 @@ class DebtBloc extends Bloc<DebtEvent, DebtState> {
   Map<String, double> _aggregate() {
     final map = <String, double>{};
     for (final d in debtBox.values) {
-      final val = d.isLent ? d.amount : -d.amount;
+      // XOR: lent (not return) and gaveBack (return, not lent) are positive
+      final val = (d.isLent != d.isReturn) ? d.amount : -d.amount;
       map[d.personName] = (map[d.personName] ?? 0) + val;
     }
     return map;
@@ -88,7 +98,15 @@ class DebtBloc extends Bloc<DebtEvent, DebtState> {
   double _totalLent() {
     double sum = 0;
     for (final d in debtBox.values) {
-      if (d.isLent) sum += d.amount;
+      if (d.isLent && !d.isReturn) sum += d.amount;
+    }
+    return sum;
+  }
+
+  double _totalGotBack() {
+    double sum = 0;
+    for (final d in debtBox.values) {
+      if (d.isLent && d.isReturn) sum += d.amount;
     }
     return sum;
   }
@@ -96,7 +114,15 @@ class DebtBloc extends Bloc<DebtEvent, DebtState> {
   double _totalBorrowed() {
     double sum = 0;
     for (final d in debtBox.values) {
-      if (!d.isLent) sum += d.amount;
+      if (!d.isLent && !d.isReturn) sum += d.amount;
+    }
+    return sum;
+  }
+
+  double _totalGaveBack() {
+    double sum = 0;
+    for (final d in debtBox.values) {
+      if (!d.isLent && d.isReturn) sum += d.amount;
     }
     return sum;
   }
@@ -107,15 +133,17 @@ class DebtBloc extends Bloc<DebtEvent, DebtState> {
     return list;
   }
 
+  DebtLoaded _emitLoaded() => DebtLoaded(
+    debts: _sorted(),
+    aggregated: _aggregate(),
+    totalLent: _totalLent(),
+    totalGotBack: _totalGotBack(),
+    totalBorrowed: _totalBorrowed(),
+    totalGaveBack: _totalGaveBack(),
+  );
+
   Future<void> _onLoad(LoadDebts event, Emitter<DebtState> emit) async {
-    emit(
-      DebtLoaded(
-        debts: _sorted(),
-        aggregated: _aggregate(),
-        totalLent: _totalLent(),
-        totalBorrowed: _totalBorrowed(),
-      ),
-    );
+    emit(_emitLoaded());
   }
 
   Future<void> _onAdd(AddDebt event, Emitter<DebtState> emit) async {
@@ -124,28 +152,16 @@ class DebtBloc extends Bloc<DebtEvent, DebtState> {
       personName: event.personName.trim(),
       amount: event.amount,
       isLent: event.isLent,
+      isReturn: event.isReturn,
       timestamp: DateTime.now(),
+      note: event.note,
     );
     await debtBox.put(debt.id, debt);
-    emit(
-      DebtLoaded(
-        debts: _sorted(),
-        aggregated: _aggregate(),
-        totalLent: _totalLent(),
-        totalBorrowed: _totalBorrowed(),
-      ),
-    );
+    emit(_emitLoaded());
   }
 
   Future<void> _onDelete(DeleteDebt event, Emitter<DebtState> emit) async {
     await debtBox.delete(event.id);
-    emit(
-      DebtLoaded(
-        debts: _sorted(),
-        aggregated: _aggregate(),
-        totalLent: _totalLent(),
-        totalBorrowed: _totalBorrowed(),
-      ),
-    );
+    emit(_emitLoaded());
   }
 }

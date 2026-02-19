@@ -17,19 +17,25 @@ class SettingsModelAdapter extends TypeAdapter<SettingsModel> {
       isDarkMode: fields[0] as bool? ?? false,
       totalBalance: fields[1] as double? ?? 0.0,
       lastAutomationCheck: fields[2] as DateTime?,
+      tags: (fields[3] as List?)?.cast<String>(),
+      people: (fields[4] as List?)?.cast<String>(),
     );
   }
 
   @override
   void write(BinaryWriter writer, SettingsModel obj) {
     writer
-      ..writeByte(3)
+      ..writeByte(5)
       ..writeByte(0)
       ..write(obj.isDarkMode)
       ..writeByte(1)
       ..write(obj.totalBalance)
       ..writeByte(2)
-      ..write(obj.lastAutomationCheck);
+      ..write(obj.lastAutomationCheck)
+      ..writeByte(3)
+      ..write(obj.tags)
+      ..writeByte(4)
+      ..write(obj.people);
   }
 
   @override

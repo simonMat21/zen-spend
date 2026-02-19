@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../bloc/settings_bloc.dart';
 import '../bloc/transaction_bloc.dart';
 import '../models/recurring_transaction_model.dart';
+import '../utils/tag_colors.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -18,24 +19,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _balanceController = TextEditingController();
   final _recurringNameController = TextEditingController();
   final _recurringAmountController = TextEditingController();
+  final _newTagController = TextEditingController();
+  final _newPersonController = TextEditingController();
   String _recurringTag = 'Bills';
   bool _recurringIsGain = false;
-
-  final List<String> _tags = [
-    'Food',
-    'Transport',
-    'Rent',
-    'Salary',
-    'Shopping',
-    'Bills',
-    'Misc',
-  ];
 
   @override
   void dispose() {
     _balanceController.dispose();
     _recurringNameController.dispose();
     _recurringAmountController.dispose();
+    _newTagController.dispose();
+    _newPersonController.dispose();
     super.dispose();
   }
 
@@ -82,6 +77,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
+
+              const SizedBox(height: 20),
+
+              // ── Manage Tags ──
+              _buildTagManagement(theme, state.tags),
+
+              const SizedBox(height: 20),
+
+              // ── Manage People ──
+              _buildPeopleManagement(theme, state.people),
 
               const SizedBox(height: 20),
 
@@ -212,8 +217,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SizedBox(height: 12),
 
                       DropdownButtonFormField<String>(
-                        initialValue: _recurringTag,
-                        items: _tags
+                        initialValue: state.tags.contains(_recurringTag)
+                            ? _recurringTag
+                            : (state.tags.isNotEmpty ? state.tags.first : null),
+                        items: state.tags
                             .map(
                               (t) => DropdownMenuItem(value: t, child: Text(t)),
                             )
@@ -354,6 +361,154 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildTagManagement(ThemeData theme, List<String> tags) {
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 2,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Manage Tags',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _newTagController,
+                    decoration: InputDecoration(
+                      labelText: 'New tag name',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  onPressed: () {
+                    final tag = _newTagController.text.trim();
+                    if (tag.isNotEmpty) {
+                      context.read<SettingsBloc>().add(AddTag(tag));
+                      _newTagController.clear();
+                    }
+                  },
+                  icon: const Icon(Icons.add),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: tags.map((tag) {
+                final tagColor = TagColors.colorFor(tag);
+                return Chip(
+                  avatar: CircleAvatar(
+                    backgroundColor: tagColor,
+                    radius: 10,
+                  ),
+                  label: Text(tag),
+                  deleteIcon: const Icon(Icons.close, size: 18),
+                  onDeleted: () {
+                    context.read<SettingsBloc>().add(DeleteTag(tag));
+                  },
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPeopleManagement(ThemeData theme, List<String> people) {
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 2,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Manage People',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'People for the debt tracker',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _newPersonController,
+                    decoration: InputDecoration(
+                      labelText: 'Person name',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  onPressed: () {
+                    final person = _newPersonController.text.trim();
+                    if (person.isNotEmpty) {
+                      context.read<SettingsBloc>().add(AddPerson(person));
+                      _newPersonController.clear();
+                    }
+                  },
+                  icon: const Icon(Icons.add),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (people.isEmpty)
+              Text('No people added yet', style: theme.textTheme.bodySmall)
+            else
+              ...people.map((person) => Card(
+                    margin: const EdgeInsets.symmetric(vertical: 3),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    child: ListTile(
+                      dense: true,
+                      leading: CircleAvatar(
+                        radius: 16,
+                        child: Text(
+                          person[0].toUpperCase(),
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                      ),
+                      title: Text(person),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete_outline, size: 20),
+                        onPressed: () {
+                          context
+                              .read<SettingsBloc>()
+                              .add(DeletePerson(person));
+                        },
+                      ),
+                    ),
+                  )),
+          ],
+        ),
+      ),
     );
   }
 

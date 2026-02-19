@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import '../bloc/transaction_bloc.dart';
+import '../bloc/settings_bloc.dart';
 import '../models/transaction_model.dart';
+import '../utils/tag_colors.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -15,18 +17,8 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
-  String _selectedTag = 'Food';
+  String? _selectedTag;
   bool _isGain = false;
-
-  final List<String> _tags = [
-    'Food',
-    'Transport',
-    'Rent',
-    'Salary',
-    'Shopping',
-    'Bills',
-    'Misc',
-  ];
 
   @override
   void dispose() {
@@ -43,10 +35,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
       return;
     }
+    final settingsState = context.read<SettingsBloc>().state;
+    final tags = settingsState is SettingsLoaded ? settingsState.tags : <String>[];
+    final tag = _selectedTag ?? (tags.isNotEmpty ? tags.first : 'Misc');
     context.read<TransactionBloc>().add(
       AddTransaction(
         amount: amount,
-        tag: _selectedTag,
+        tag: tag,
         isGain: _isGain,
         note: _noteController.text.trim(),
       ),
@@ -73,6 +68,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final transactions = state.transactions;
         final balance = state.balance;
         final recent = transactions.take(10).toList();
+
+        // Get dynamic tags from settings
+        final settingsState = context.watch<SettingsBloc>().state;
+        final tags = settingsState is SettingsLoaded
+            ? settingsState.tags
+            : <String>['Food', 'Transport', 'Rent', 'Salary', 'Shopping', 'Bills', 'Misc'];
+
+        // Ensure selected tag is valid
+        final effectiveTag = (_selectedTag != null && tags.contains(_selectedTag))
+            ? _selectedTag
+            : (tags.isNotEmpty ? tags.first : null);
 
         return GestureDetector(
           onTap: () => FocusScope.of(context).unfocus(),
@@ -161,13 +167,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                       // Tag Dropdown
                       DropdownButtonFormField<String>(
-                        initialValue: _selectedTag,
-                        items: _tags
+                        initialValue: effectiveTag,
+                        items: tags
                             .map(
-                              (t) => DropdownMenuItem(value: t, child: Text(t)),
+                              (t) => DropdownMenuItem(value: t, child: Row(
+                                children: [
+                                  Container(
+                                    width: 12,
+                                    height: 12,
+                                    margin: const EdgeInsets.only(right: 8),
+                                    decoration: BoxDecoration(
+                                      color: TagColors.colorFor(t),
+                                      borderRadius: BorderRadius.circular(3),
+                                    ),
+                                  ),
+                                  Text(t),
+                                ],
+                              )),
                             )
                             .toList(),
-                        onChanged: (v) => setState(() => _selectedTag = v!),
+                        onChanged: (v) => setState(() => _selectedTag = v),
                         decoration: InputDecoration(
                           labelText: 'Tag',
                           border: OutlineInputBorder(
@@ -318,6 +337,7 @@ class _TransactionTile extends StatelessWidget {
     final color = tx.isGain ? const Color(0xFF4CAF50) : const Color(0xFFF44336);
     final sign = tx.isGain ? '+' : '-';
     final dateStr = DateFormat('dd MMM yyyy').format(tx.timestamp);
+    final tagColor = TagColors.colorFor(tx.tag);
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -337,7 +357,20 @@ class _TransactionTile extends StatelessWidget {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${tx.tag}  •  $dateStr', style: theme.textTheme.bodySmall),
+            Row(
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: BoxDecoration(
+                    color: tagColor,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+                Text('${tx.tag}  •  $dateStr', style: theme.textTheme.bodySmall),
+              ],
+            ),
             if (tx.note.isNotEmpty)
               Text(
                 tx.note,
